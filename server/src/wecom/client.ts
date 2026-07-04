@@ -7,6 +7,8 @@ export interface ApprovalDetail {
   spNo: string; // 审批单号
   period: string; // 期间
   department: string; // 部门
+  segment: string; // 板块（报销单里选的）
+  project: string; // 项目（报销单里选的）
   wecomCategory: string; // 报销费用类别（对应 CategoryMap.wecomCategory）
   amount: number; // 报销金额
   applicant: string; // 申请人
@@ -35,6 +37,8 @@ class WecomClient {
         spNo: spNo || "DEMO-0001",
         period: "2026",
         department: "市场部",
+        segment: "华东区",
+        project: "上海旗舰店",
         wecomCategory: "差旅费",
         amount: 3200,
         applicant: "张三",

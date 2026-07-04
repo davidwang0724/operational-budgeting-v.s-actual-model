@@ -3,18 +3,20 @@ import * as XLSX from "xlsx";
 export interface ParsedBudgetRow {
   period: string;
   department: string;
+  segment: string;
+  project: string;
   category: string;
-  project?: string;
   amount: number;
   version: string;
 }
 
 // 表头兼容：中文优先，英文兜底
-const HEADER_ALIASES: Record<keyof ParsedBudgetRow, string[]> = {
+const HEADER_ALIASES: Record<string, string[]> = {
   period: ["期间", "年度", "period", "year"],
   department: ["部门", "department", "dept"],
-  category: ["预算科目", "科目", "category", "account"],
+  segment: ["板块", "segment", "bu"],
   project: ["项目", "project"],
+  category: ["预算科目", "科目", "category", "account"],
   amount: ["预算金额", "金额", "amount", "budget"],
   version: ["版本", "version"],
 };
@@ -29,8 +31,7 @@ function pick(row: Record<string, unknown>, aliases: string[]): unknown {
 }
 
 /**
- * 解析 Excel 预算表。期望列：期间 / 部门 / 预算科目 / 项目(可选) / 预算金额 / 版本(可选)。
- * 返回解析成功的行 + 被跳过行的原因。
+ * 解析 Excel 预算表。期望列：期间 / 部门 / 板块 / 项目 / 预算科目 / 预算金额 / 版本(可选)。
  */
 export function parseBudgetWorkbook(buffer: Buffer): {
   rows: ParsedBudgetRow[];
@@ -45,23 +46,34 @@ export function parseBudgetWorkbook(buffer: Buffer): {
 
   raw.forEach((r, i) => {
     const rowNum = i + 2; // 含表头
-    const period = String(pick(r, HEADER_ALIASES.period) ?? "").trim();
-    const department = String(pick(r, HEADER_ALIASES.department) ?? "").trim();
-    const category = String(pick(r, HEADER_ALIASES.category) ?? "").trim();
-    const project = String(pick(r, HEADER_ALIASES.project) ?? "").trim() || undefined;
-    const version = String(pick(r, HEADER_ALIASES.version) ?? "").trim() || "v1";
+    const get = (f: string) => String(pick(r, HEADER_ALIASES[f]) ?? "").trim();
+    const period = get("period");
+    const department = get("department");
+    const segment = get("segment");
+    const project = get("project");
+    const category = get("category");
+    const version = get("version") || "v1";
     const amountRaw = pick(r, HEADER_ALIASES.amount);
     const amount = Number(String(amountRaw).replace(/[,，\s]/g, ""));
 
-    if (!period || !department || !category) {
-      skipped.push({ row: rowNum, reason: "缺少 期间/部门/科目" });
+    const missing = [
+      ["期间", period],
+      ["部门", department],
+      ["板块", segment],
+      ["项目", project],
+      ["科目", category],
+    ]
+      .filter(([, v]) => !v)
+      .map(([n]) => n);
+    if (missing.length) {
+      skipped.push({ row: rowNum, reason: `缺少 ${missing.join("/")}` });
       return;
     }
     if (!Number.isFinite(amount)) {
       skipped.push({ row: rowNum, reason: `金额无法解析: ${String(amountRaw)}` });
       return;
     }
-    rows.push({ period, department, category, project, amount, version });
+    rows.push({ period, department, segment, project, category, amount, version });
   });
 
   return { rows, skipped };
