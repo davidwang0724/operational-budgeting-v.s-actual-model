@@ -1,0 +1,55 @@
+// 数据模型：预算 vs 实际。开发用 SQLite，生产改成 postgresql 即可。
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+// 预算行：某期间 / 部门 / 科目（可含项目）下的预算金额
+model BudgetLine {
+  id         Int      @id @default(autoincrement())
+  period     String // 期间，如 "2026" 或 "2026-Q1"
+  department String // 部门
+  category   String // 预算科目
+  project    String? // 项目（可选）
+  amount     Float // 预算金额
+  version    String   @default("v1") // 预算版本
+  createdAt  DateTime @default(now())
+
+  @@index([period, department, category])
+}
+
+// 实际发生额：手工录入，或来自企业微信报销单
+model ActualEntry {
+  id         Int      @id @default(autoincrement())
+  period     String
+  department String
+  category   String
+  amount     Float
+  source     String   @default("manual") // manual | wecom
+  status     String   @default("posted") // pending(待确认) | posted(已入账)
+  applicant  String? // 申请人
+  note       String?
+  spNo       String? // 企业微信审批单号
+  createdAt  DateTime @default(now())
+
+  @@index([period, department, category])
+}
+
+// 科目映射：企业微信报销「费用类别」↔ 本系统「预算科目」
+model CategoryMap {
+  id            Int    @id @default(autoincrement())
+  wecomCategory String @unique // 报销费用类别
+  category      String // 预算科目
+}
+
+// 审计日志
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  action    String
+  detail    String
+  createdAt DateTime @default(now())
+}
