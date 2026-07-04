@@ -1,0 +1,20 @@
+# 一键起一个 PostgreSQL（本地开发 / 团队部署共用）
+# 用法：docker compose up -d
+# 然后 server/.env 里的 DATABASE_URL 指向：
+#   postgresql://budget:budget@127.0.0.1:5432/budget?schema=public
+services:
+  db:
+    image: postgres:16
+    container_name: budget-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: budget
+      POSTGRES_PASSWORD: budget
+      POSTGRES_DB: budget
+    ports:
+      - "5432:5432"
+    volumes:
+      - budget-pgdata:/var/lib/postgresql/data
+
+volumes:
+  budget-pgdata:

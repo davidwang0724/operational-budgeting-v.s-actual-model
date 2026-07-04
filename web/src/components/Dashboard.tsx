@@ -13,7 +13,6 @@ export function Dashboard({ data }: { data: DashboardResp }) {
   const { rows, summary } = data;
   return (
     <section className="card">
-      <h2>预算执行看板</h2>
       <div className="summary">
         <Stat label="总预算" value={`¥${money(summary.totalBudget)}`} />
         <Stat label="已入账实际" value={`¥${money(summary.totalPosted)}`} />
@@ -22,18 +21,21 @@ export function Dashboard({ data }: { data: DashboardResp }) {
         <Stat label="接近预算" value={String(summary.near)} tone={summary.near ? "near" : undefined} />
       </div>
 
-      <table>
-        <thead>
-          <tr>
-            <th>部门</th><th>预算科目</th><th className="num">预算</th><th className="num">已入账</th>
-            <th className="num">在途</th><th className="num">剩余</th><th>执行率</th><th>状态</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => <Row key={i} r={r} />)}
-          {rows.length === 0 && <tr><td colSpan={8} className="empty">暂无数据，先在下方导入预算 Excel。</td></tr>}
-        </tbody>
-      </table>
+      <div className="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>部门</th><th>板块</th><th>项目</th><th>科目</th>
+              <th className="num">预算</th><th className="num">已入账</th><th className="num">在途</th>
+              <th className="num">剩余</th><th>执行率</th><th>状态</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => <Row key={i} r={r} />)}
+            {rows.length === 0 && <tr><td colSpan={10} className="empty">暂无数据，去「填预算」或导入 Excel。</td></tr>}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
@@ -44,6 +46,8 @@ function Row({ r }: { r: DashboardRow }) {
   return (
     <tr>
       <td>{r.department}</td>
+      <td>{r.segment}</td>
+      <td>{r.project}</td>
       <td>{r.category}</td>
       <td className="num">{r.budget ? money(r.budget) : "—"}</td>
       <td className="num">{money(r.posted)}</td>
